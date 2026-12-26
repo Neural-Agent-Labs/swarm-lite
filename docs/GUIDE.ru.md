@@ -13,7 +13,7 @@
 
 | | что это | где |
 |---|---|---|
-| **Хаб** | очередь задач, ключи доступа, хранение результатов. Один процесс, один файл SQLite, GPU не нужен | этот репозиторий, `ghcr.io/neural-agent-labs/swarm-lite` |
+| **Хаб** | очередь задач, ключи доступа, хранение результатов. Один процесс, один файл SQLite, GPU не нужен | этот репозиторий |
 | **Воркер** | ставится на машину с видеокартой NVIDIA, сам забирает задачи у хаба | [Neural-Agent-Labs/swarm-worker](https://github.com/Neural-Agent-Labs/swarm-worker) |
 
 Воркер ходит к хабу сам, **исходящими** запросами: на машине с картой не нужно
@@ -27,9 +27,10 @@
 ### Вариант А — Docker (проще всего)
 
 ```bash
+docker build -t swarm-lite https://github.com/Neural-Agent-Labs/swarm-lite.git
 docker run -d --name swarm-lite --restart unless-stopped \
   -p 8787:8787 -v swarm-lite-data:/data \
-  ghcr.io/neural-agent-labs/swarm-lite:latest
+  swarm-lite
 
 curl http://localhost:8787/health        # {"status":"ok",...}
 ```

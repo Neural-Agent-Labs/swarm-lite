@@ -33,12 +33,13 @@ The worker lives in [Neural-Agent-Labs/swarm-worker](https://github.com/Neural-A
 
 ## Quick start
 
-With the published image:
+With Docker, without a clone:
 
 ```bash
+docker build -t swarm-lite https://github.com/Neural-Agent-Labs/swarm-lite.git
 docker run -d --name swarm-lite --restart unless-stopped \
   -p 8787:8787 -v swarm-lite-data:/data \
-  ghcr.io/neural-agent-labs/swarm-lite:latest
+  swarm-lite
 docker exec swarm-lite node src/cli.ts add "my gpu"
 # -> the pool key (shown once) and the exact command that joins a worker with it
 ```
