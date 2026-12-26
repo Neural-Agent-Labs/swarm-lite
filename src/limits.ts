@@ -9,6 +9,16 @@
  * and the two must not collapse into each other.
  */
 
+/**
+ * What makes this the Lite edition: room for one group, not for a network.
+ *
+ * Fixed here rather than in the environment, so every published image has the
+ * same size. The shared SWARM network has neither ceiling.
+ *
+ * @decision(2026-12-26: owner — the self-hosted hub we give away is limited and the full one stays the shared network: 8 workers online at once, 20 accounts)
+ */
+export const LITE = { workersOnline: 8, accounts: 20 } as const;
+
 export interface Limits {
   jobsPerMinute: number;
   jobsPerDay: number;

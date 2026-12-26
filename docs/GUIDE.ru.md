@@ -1,4 +1,4 @@
-# Свой пул NAL NET: инструкция
+# SWARM Lite: инструкция
 
 Как за полчаса поднять собственный пул генерации видео, картинок, музыки и
 текста на своих видеокартах (и картах друзей) — без облака, без оплаты и без
@@ -13,8 +13,8 @@
 
 | | что это | где |
 |---|---|---|
-| **Хаб** | очередь задач, ключи доступа, хранение результатов. Один процесс, один файл SQLite, GPU не нужен | этот репозиторий, `ghcr.io/neural-agent-ledger/nal-net-selfhost` |
-| **Воркер** | ставится на машину с видеокартой NVIDIA, сам забирает задачи у хаба | [Neural-Agent-Ledger/nal-net-worker](https://github.com/Neural-Agent-Ledger/nal-net-worker) |
+| **Хаб** | очередь задач, ключи доступа, хранение результатов. Один процесс, один файл SQLite, GPU не нужен | этот репозиторий, `ghcr.io/neural-agent-labs/swarm-lite` |
+| **Воркер** | ставится на машину с видеокартой NVIDIA, сам забирает задачи у хаба | [Neural-Agent-Labs/swarm-worker](https://github.com/Neural-Agent-Labs/swarm-worker) |
 
 Воркер ходит к хабу сам, **исходящими** запросами: на машине с картой не нужно
 открывать порты. Порт нужен только хабу.
@@ -27,9 +27,9 @@
 ### Вариант А — Docker (проще всего)
 
 ```bash
-docker run -d --name nal-hub --restart unless-stopped \
-  -p 8787:8787 -v nal-hub-data:/data \
-  ghcr.io/neural-agent-ledger/nal-net-selfhost:latest
+docker run -d --name swarm-lite --restart unless-stopped \
+  -p 8787:8787 -v swarm-lite-data:/data \
+  ghcr.io/neural-agent-labs/swarm-lite:latest
 
 curl http://localhost:8787/health        # {"status":"ok",...}
 ```
@@ -42,8 +42,8 @@ curl http://localhost:8787/health        # {"status":"ok",...}
 Нужен Node.js 24 или новее. `npm install` для запуска не нужен.
 
 ```bash
-git clone https://github.com/Neural-Agent-Ledger/nal-net-selfhost
-cd nal-net-selfhost
+git clone https://github.com/Neural-Agent-Labs/swarm-lite
+cd swarm-lite
 DATA_DIR=./data node src/server.ts
 ```
 
@@ -59,7 +59,7 @@ Windows PowerShell: `$env:DATA_DIR="./data"; node src/server.ts`.
 ## 2. Ключ для каждой машины и каждого человека
 
 ```bash
-docker exec nal-hub node src/cli.ts add "моя 4090" --priority 1
+docker exec swarm-lite node src/cli.ts add "моя 4090" --priority 1
 # без Docker:  DATA_DIR=./data node src/cli.ts add "моя 4090" --priority 1
 ```
 
@@ -81,8 +81,8 @@ LLM и эмбеддинги — от 8 ГБ. Оперативной памяти
 Python 3.11, git. Mac не поддерживается: на нём нет NVIDIA.
 
 ```bash
-git clone https://github.com/Neural-Agent-Ledger/nal-net-worker
-cd nal-net-worker
+git clone https://github.com/Neural-Agent-Labs/swarm-worker
+cd swarm-worker
 python launcher.py install          # ставит движок WanGP, PyTorch и CUDA — долго, один раз
 ```
 
@@ -91,16 +91,16 @@ python launcher.py install          # ставит движок WanGP, PyTorch �
 Linux:
 
 ```bash
-export NAL_NET_FREE_POOL_URL=https://hub.example.org
-export NAL_NET_FREE_POOL_KEY=nfp_...
+export SWARM_HUB_URL=https://hub.example.org
+export SWARM_HUB_KEY=nfp_...
 python launcher.py start-earn
 ```
 
 Windows PowerShell:
 
 ```powershell
-$env:NAL_NET_FREE_POOL_URL="https://hub.example.org"
-$env:NAL_NET_FREE_POOL_KEY="nfp_..."
+$env:SWARM_HUB_URL="https://hub.example.org"
+$env:SWARM_HUB_KEY="nfp_..."
 python launcher.py start-earn
 ```
 
@@ -144,6 +144,7 @@ curl $HUB/v1/chat/completions -H "Authorization: Bearer $KEY" \
 | задача висит в `queued` | нет воркера с этой моделью: смотрите `GET /api/models` |
 | воркер пишет `401` | ключ неверный или повёрнут (`rotate-key`) |
 | воркер пишет `403` | ключ на паузе (`set <id> --disabled false`) |
+| воркер пишет `403` и `SWARM Lite serves up to 8 workers` | заняты все 8 мест: остановите один из воркеров, место освободится через полторы минуты |
 | `429` при отправке | сработал лимит ключа; в ответе — какой и `Retry-After` |
 | первая видео-задача «зависла» на 0 % | движок качает модель (десятки ГБ): смотрите лог воркера |
 | результат не скачивается из-за прокси | не задан `PUBLIC_URL` |
@@ -158,5 +159,7 @@ curl $HUB/v1/chat/completions -H "Authorization: Bearer $KEY" \
   своих машинах, дома и на работе; платный хостинг и перепродажа доступа к нему
   требуют письменной лицензии его автора.
 
-Получать деньги за работу карты можно только в сети NAL NET
-([nal.digital](https://nal.digital)); свой пул — бесплатный и некоммерческий.
+SWARM Lite намеренно ограничен: до 8 воркеров одновременно и до 20 ключей,
+один процесс, без оплаты, без приватных групп,
+без проверки результатов и без облачного резерва. Всё это есть только в общей
+сети [SWARM](https://nal.digital/swarm), её хаб закрыт и работает у NAL.

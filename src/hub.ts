@@ -2,10 +2,10 @@
  * The hub: the queue, the worker register and the per-account counters, in one
  * object over one SQLite database.
  *
- * It speaks the worker half of the NAL NET protocol byte-for-byte as the
+ * It speaks the worker half of the SWARM protocol byte-for-byte as the
  * wan2gp agent's `HubTransport` sends it -- same paths, same `worker_id`
  * query parameter, same bodies, the same 404/403 answers the agent repairs
- * from -- so an unmodified NAL NET worker joins this hub by URL and pool key
+ * from -- so an unmodified SWARM worker joins this hub by URL and pool key
  * alone. PROTOCOL.md is the contract; the tests replay it.
  *
  * Two facts shape everything below:
@@ -25,6 +25,7 @@ import type { Config } from "./config.ts";
 import {
   type LimitOverrides,
   type Limits,
+  LITE,
   dayWindow,
   effectiveLimits,
   limitHeaders,
@@ -302,7 +303,7 @@ export class Hub {
     if (seg[0] === "api" && seg[1] === "workspaces" && seg[2] === "mine" && method === "POST") {
       // No private groups here: one hub is one pool. 200 so the agent does not
       // log a warning on every start; the body says what it actually got.
-      return json({ id: this.config.poolName, name: `NAL NET self-hosted hub (${this.config.poolName})`, private: false });
+      return json({ id: this.config.poolName, name: `SWARM Lite hub (${this.config.poolName})`, private: false });
     }
 
     if (seg[0] === "api" && seg[1] === "workers") {
@@ -474,6 +475,9 @@ export class Hub {
     const key = body.issue_key === false ? null : newPoolKey();
     const fields = this.accountFields(body);
     if (this.sql.one("SELECT 1 AS x FROM accounts WHERE account_id = ?", accountId)) fail(409, `account ${accountId} already exists; PATCH it`);
+    if ((this.sql.one<{ n: number }>("SELECT COUNT(*) AS n FROM accounts")?.n ?? 0) >= LITE.accounts) {
+      fail(403, `SWARM Lite holds up to ${LITE.accounts} accounts. Give an old one a new key: rotate-key.`);
+    }
     this.sql.run(
       "INSERT INTO accounts(account_id, name, key_hash, jobs_per_minute, jobs_per_day, max_active, requests_per_minute, priority, disabled, created_at) VALUES(?,?,?,?,?,?,?,?,0,?)",
       accountId,
@@ -608,6 +612,18 @@ export class Hub {
     return row;
   }
 
+  /**
+   * The Lite ceiling. A machine already here keeps its place; a newcomer, or one
+   * coming back after it dropped off, gets in only while there is room. Machines
+   * that are connected but not ready count too: they hold a place, not a job.
+   */
+  private admitWorker(workerId: string): void {
+    const now = this.clock();
+    const here = this.sql.all<WorkerRow>("SELECT * FROM workers").filter((w) => now - this.lastSeen(w) <= WORKER_ONLINE_MS);
+    if (here.some((w) => w.worker_id === workerId) || here.length < LITE.workersOnline) return;
+    fail(403, `SWARM Lite serves up to ${LITE.workersOnline} workers at once and all places are taken.`);
+  }
+
   private seen(workerId: string, now: number): void {
     const entry = this.workerSeen.get(workerId);
     if (!entry) {
@@ -632,6 +648,7 @@ export class Hub {
     const text = stringList(body.text_models, "text_models").filter((m) => models.includes(m));
     const existing = this.sql.one<WorkerRow>("SELECT owner_id FROM workers WHERE worker_id = ?", workerId);
     if (existing && existing.owner_id !== who.accountId) fail(403, "Worker not owned by you");
+    this.admitWorker(workerId);
     const now = this.clock();
     const gpu = typeof body.gpu_model === "string" ? body.gpu_model.slice(0, 64) : null;
     const vram = typeof body.vram_mb === "number" ? Math.trunc(body.vram_mb) : null;
@@ -722,6 +739,7 @@ export class Hub {
     const declared = new Set(JSON.parse(worker.available_models) as string[]);
     const undeclared = caps.filter((c) => !declared.has(c));
     if (undeclared.length) fail(403, `${REREGISTER_PHRASE} Not declared: ${undeclared.join(",")}`);
+    this.admitWorker(workerId);
 
     const requested = Number.parseInt(url.searchParams.get("timeout") || "10", 10);
     const holdMs = Math.min(Math.max(Number.isFinite(requested) ? requested : 10, 0) * 1000, MAX_POLL_HOLD_MS);
@@ -999,7 +1017,7 @@ export class Hub {
       estimated_cost: 0,
       progress: running && live ? live.progress : job.progress,
       result_url: job.result_url,
-      // While running, the answer so far (the same field the NAL NET hub uses).
+      // While running, the answer so far (the same field the SWARM hub uses).
       result_text: running ? (live?.partial ?? null) : job.result_text,
       metadata: job.metadata ? JSON.parse(job.metadata) : null,
       error: job.error,

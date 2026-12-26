@@ -1,4 +1,4 @@
-# A self-hosted NAL NET hub. No build step and no runtime dependencies: Node
+# SWARM Lite: a self-hosted hub. No build step and no runtime dependencies: Node
 # runs the TypeScript sources directly and SQLite is built into Node.
 FROM node:24-alpine
 

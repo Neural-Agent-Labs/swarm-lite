@@ -1,7 +1,7 @@
 {
-  "name": "nal-net-selfhost",
+  "name": "swarm-lite",
   "version": "0.1.0",
-  "description": "A self-hosted hub for NAL NET workers: one process, one SQLite file, no billing.",
+  "description": "A self-hosted hub for SWARM workers: one process, one SQLite file, no billing.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",

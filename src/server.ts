@@ -1,11 +1,11 @@
 /**
- * The HTTP front of a self-hosted NAL NET hub.
+ * The HTTP front of a self-hosted SWARM hub.
  *
  * Almost everything goes to the one `Hub`. Two things do not: result files,
  * which stream between the caller and the disk so the hub never holds
  * megabytes in memory, and CORS preflights.
  *
- * A client or worker built for the NAL NET hub reaches this one by changing
+ * A client or worker built for the SWARM hub reaches this one by changing
  * its base URL, including the `/v1/net` prefix, which is accepted here and
  * stripped.
  *
@@ -210,7 +210,7 @@ export async function startHub(config: Config = loadConfig()): Promise<RunningHu
 
 if (import.meta.main) {
   const running = await startHub();
-  console.log(`NAL NET self-hosted hub "${running.config.poolName}" listening on ${running.config.host}:${running.server.address() && (running.server.address() as { port: number }).port}`);
+  console.log(`SWARM Lite hub "${running.config.poolName}" listening on ${running.config.host}:${running.server.address() && (running.server.address() as { port: number }).port}`);
   console.log(`data: ${running.config.dataDir}`);
   const stop = async () => {
     console.log("shutting down");

@@ -1,10 +1,11 @@
-# nal-net-selfhost: run your own NAL NET hub
+# SWARM Lite: run your own hub
 
 @entry
 
 @decision(2026-10-01: the open hub is its own repository under PolyForm Noncommercial 1.0.0, ported from nal-net-free; billing, routing and payouts stay in the closed nal-net; the unmodified worker joins it through its free-pool slot)
 
-A hub for [NAL NET](https://nal.digital) workers that you run yourself:
+SWARM Lite is the free, self-hosted edition of [SWARM](https://nal.digital/swarm), the
+inference network by Neural Agent Labs. It is a hub for GPU workers that you run yourself:
 - one process and one SQLite file;
 - no account service, no billing, nothing phoning home.
 
@@ -12,14 +13,14 @@ Point your own GPU machines at it, hand out pool keys to the people you trust, a
 - a job queue for video, image, music and other generation;
 - an OpenAI-compatible chat endpoint for the text models your machines serve.
 
-It speaks the worker side of the NAL NET protocol byte for byte
-([PROTOCOL.md](PROTOCOL.md)), so the **unmodified NAL NET worker** joins it
-with two environment variables. A worker can serve your hub and the NAL NET
+It speaks the worker side of the SWARM protocol byte for byte
+([PROTOCOL.md](PROTOCOL.md)), so the **unmodified SWARM worker** joins it
+with two environment variables. A worker can serve your hub and the SWARM
 network at the same time, or your hub alone.
 
 ```
- your apps ──HTTP──▶  nal-net-selfhost  ◀──poll── NAL NET worker (your GPU)
- (pool key)          queue · accounts · files     ◀──poll── NAL NET worker (a friend's GPU)
+ your apps  ──HTTP──▶  SWARM Lite                 ◀──poll──  SWARM worker (your GPU)
+ (pool key)            queue, accounts, files     ◀──poll──  SWARM worker (a friend's GPU)
 ```
 
 **Licence: non-commercial.** This hub is free to run, study and change for any
@@ -28,17 +29,17 @@ Selling access to it, or to work done through it, needs a separate licence.
 See [Licence](#licence) below.
 
 **Пошаговая инструкция на русском: [docs/GUIDE.ru.md](docs/GUIDE.ru.md).**
-The worker lives in [Neural-Agent-Ledger/nal-net-worker](https://github.com/Neural-Agent-Ledger/nal-net-worker).
+The worker lives in [Neural-Agent-Labs/swarm-worker](https://github.com/Neural-Agent-Labs/swarm-worker).
 
 ## Quick start
 
 With the published image:
 
 ```bash
-docker run -d --name nal-hub --restart unless-stopped \
-  -p 8787:8787 -v nal-hub-data:/data \
-  ghcr.io/neural-agent-ledger/nal-net-selfhost:latest
-docker exec nal-hub node src/cli.ts add "my gpu"
+docker run -d --name swarm-lite --restart unless-stopped \
+  -p 8787:8787 -v swarm-lite-data:/data \
+  ghcr.io/neural-agent-labs/swarm-lite:latest
+docker exec swarm-lite node src/cli.ts add "my gpu"
 # -> the pool key (shown once) and the exact command that joins a worker with it
 ```
 
@@ -63,17 +64,17 @@ DATA_DIR=./data node src/cli.ts add "my gpu"
 On the GPU machine (NVIDIA, Windows or Linux):
 
 ```bash
-git clone https://github.com/Neural-Agent-Ledger/nal-net-worker
-cd nal-net-worker
+git clone https://github.com/Neural-Agent-Labs/swarm-worker
+cd swarm-worker
 python launcher.py install                    # the WanGP engine, PyTorch and CUDA; once
-export NAL_NET_FREE_POOL_URL=http://your-hub:8787
-export NAL_NET_FREE_POOL_KEY=nfp_...          # from `cli.ts add`
+export SWARM_HUB_URL=http://your-hub:8787
+export SWARM_HUB_KEY=nfp_...          # from `cli.ts add`
 python launcher.py start-earn                 # engine + agent; no NAL account needed
 ```
 
 `cli.ts add` prints these two variables already filled in, for a POSIX shell
 and for PowerShell. With a NAL account logged in as well, the worker serves the
-NAL NET network first and your hub when it is idle.
+SWARM network first and your hub when it is idle.
 
 The worker registers the models it can run, waits for work and uploads results to the hub. The worker's UI calls this source "the free pool": this hub is in that slot.
 
@@ -137,9 +138,28 @@ Environment variables:
 
 Malformed values stop the hub at start; it never runs on a guess.
 
+## Lite and the shared network
+
+This repository is the Lite edition, and so is the image built from it. The shared
+SWARM network runs on a separate, closed hub operated by NAL; none of its code is here.
+
+| | SWARM Lite (this) | Shared SWARM network |
+|---|---|---|
+| Who runs it | you | NAL |
+| Workers online at once | up to 8 | no fixed ceiling |
+| Accounts (pool keys) | up to 20 | no fixed ceiling |
+| Built as | one process, one SQLite file | several processes, a database and queues |
+| Job queue, keys, limits, priorities | yes | yes |
+| OpenAI-compatible chat | yes, without streaming | yes |
+| Private groups inside one hub | no | yes |
+| Checking of results, worker reputation | no | yes |
+| Cloud reserve when no GPU is online | no | yes |
+| Billing | no | yes |
+| Use | non-commercial | under NAL's terms, early stage |
+
 ## What it deliberately is not
 
-- **Not the NAL NET network.** One process serialises every claim. That is what makes a claim atomic without a lock, and it is also the ceiling: hundreds of workers, not the whole network. Run one per group of people who trust each other.
+- **Not the shared SWARM network.** One process serialises every claim. That is what makes a claim atomic without a lock, and it is also why the hub is meant for one group of people who trust each other.
 - **No billing and no payouts.** `estimated_cost` is always 0, and workers are told `payable: false`.
 - **No output verification and no reputation.** A pool key can register a worker, and that worker's results are taken as they come. Hand keys only to machines you trust.
 - **No streaming chat, and no private groups** inside one hub.

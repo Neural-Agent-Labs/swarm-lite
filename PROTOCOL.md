@@ -1,9 +1,9 @@
-# The NAL NET hub protocol, as this hub speaks it
+# The SWARM hub protocol, as this hub speaks it
 
 @canon(nal-net-hub-protocol)
 
-This is the contract between a hub and a NAL NET worker (`worker_agent` in
-wan2gp), and between a hub and whoever submits work. The NAL NET hub and this
+This is the contract between a hub and a SWARM worker (`worker_agent` in
+wan2gp), and between a hub and whoever submits work. The SWARM hub and this
 self-hosted hub both speak it. A worker built for one reaches the other by
 changing only its base URL. The tests in `test/` replay these requests.
 

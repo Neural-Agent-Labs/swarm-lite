@@ -1,4 +1,4 @@
-# Publishes ghcr.io/<owner>/nal-net-selfhost:latest from main, and :<version> from a v* tag.
+# Publishes ghcr.io/<owner>/swarm-lite:latest from main, and :<version> from a v* tag.
 name: image
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/nal-net-selfhost
+          images: ghcr.io/${{ github.repository_owner }}/swarm-lite
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}

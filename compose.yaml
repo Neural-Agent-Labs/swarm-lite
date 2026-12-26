@@ -3,7 +3,7 @@
 services:
   hub:
     build: .
-    image: nal-net-selfhost:latest
+    image: swarm-lite:latest
     restart: unless-stopped
     ports:
       - "8787:8787"

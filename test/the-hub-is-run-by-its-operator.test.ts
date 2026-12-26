@@ -98,14 +98,14 @@ describe("the hub is run by its operator", () => {
       const behindProxy = run({ PUBLIC_URL: "https://hub.example.org" });
       assert.equal(behindProxy.status, 0, behindProxy.stderr);
       const key = (JSON.parse(behindProxy.stdout) as { api_key: string }).api_key;
-      assert.match(behindProxy.stderr, new RegExp(`NAL_NET_FREE_POOL_URL=https://hub\\.example\\.org(\\s|$)`, "m"));
-      assert.match(behindProxy.stderr, new RegExp(`NAL_NET_FREE_POOL_KEY=${key}(\\s|$)`, "m"));
+      assert.match(behindProxy.stderr, new RegExp(`SWARM_HUB_URL=https://hub\\.example\\.org(\\s|$)`, "m"));
+      assert.match(behindProxy.stderr, new RegExp(`SWARM_HUB_KEY=${key}(\\s|$)`, "m"));
       assert.match(behindProxy.stderr, /python launcher\.py start-earn/);
       // Windows users get a line they can paste into PowerShell, too.
-      assert.match(behindProxy.stderr, new RegExp(`\\$env:NAL_NET_FREE_POOL_KEY="${key}"`));
+      assert.match(behindProxy.stderr, new RegExp(`\\$env:SWARM_HUB_KEY="${key}"`));
 
       const bare = run({ PORT: "9123" });
-      assert.match(bare.stderr, /NAL_NET_FREE_POOL_URL=http:\/\/<this-machine>:9123(\s|$)/m, "no PUBLIC_URL: the port is real, the host is a placeholder");
+      assert.match(bare.stderr, /SWARM_HUB_URL=http:\/\/<this-machine>:9123(\s|$)/m, "no PUBLIC_URL: the port is real, the host is a placeholder");
 
       const list = spawnSync(process.execPath, ["src/cli.ts", "list"], { env: { ...process.env, DATA_DIR: dir }, encoding: "utf8" });
       assert.equal(list.stderr.includes("start-earn"), false, "only a new key gets join instructions");

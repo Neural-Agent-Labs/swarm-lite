@@ -1,5 +1,5 @@
 /**
- * The hub speaks the worker half of the NAL NET protocol as the wan2gp agent's
+ * The hub speaks the worker half of the SWARM protocol as the wan2gp agent's
  * `HubTransport` sends it. These tests replay that agent's requests -- same
  * paths, same query parameters, same bodies -- and assert the answers the
  * agent branches on. PROTOCOL.md is the prose of the same contract.
@@ -8,10 +8,11 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { unique, useHub } from "./helpers.ts";
 
-const h = useHub();
-afterEach(() => h.resetClock());
-
 describe("a worker joins by hub url and pool key", () => {
+  // A hub each: Lite holds eight workers, and every test brings its own.
+  const h = useHub();
+  afterEach(() => h.resetClock());
+
   it("registers, claims a job, reports progress and completes it", async () => {
     const owner = await h.account();
     const caller = await h.account();
@@ -59,7 +60,7 @@ describe("a worker joins by hub url and pool key", () => {
     assert.equal(final.progress, 1);
   });
 
-  it("accepts the NAL NET hub's /v1/net prefix", async () => {
+  it("accepts the SWARM hub's /v1/net prefix", async () => {
     const owner = await h.account();
     const res = await h.call("POST", "/v1/net/api/workers/register", {
       token: owner.key,
@@ -148,6 +149,11 @@ describe("a worker joins by hub url and pool key", () => {
     await h.register(owner.key, name, [model]);
     assert.equal((await h.poll(owner.key, name, [model])).status, 200);
   });
+});
+
+describe("a claim is given back when its worker is gone", () => {
+  const h = useHub();
+  afterEach(() => h.resetClock());
 
   it("requeues a job whose worker went silent, and fails it after the retries", async () => {
     const owner = await h.account();
@@ -212,6 +218,11 @@ describe("a worker joins by hub url and pool key", () => {
     assert.equal(res.status, 200);
     assert.equal(((await res.json()) as { already_finalized: boolean }).already_finalized, true);
   });
+});
+
+describe("a worker answers only for its own work", () => {
+  const h = useHub();
+  afterEach(() => h.resetClock());
 
   it("refuses a result from a worker that does not hold the claim", async () => {
     const owner = await h.account();
